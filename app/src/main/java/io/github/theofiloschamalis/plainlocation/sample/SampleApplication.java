@@ -10,6 +10,6 @@ public class SampleApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        PlainLocation.enableLog(true);
+        PlainLocation.enableLog(BuildConfig.DEBUG);
     }
 }

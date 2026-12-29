@@ -6,4 +6,19 @@
     <string name="in_service">Location in a service</string>
     <string name="location_rationale">Allow location access to show your coordinates.</string>
     <string name="enable_gps">Turn on GPS to find your location?</string>
+
+    <string name="status_waiting">Getting location…</string>
+    <string name="status_play_services">Getting location from Google Play services…</string>
+    <string name="status_gps">Getting location from GPS…</string>
+    <string name="status_network">Getting location from the network…</string>
+    <string name="status_received">Location received</string>
+
+    <string name="failed_timeout">No location arrived in time.</string>
+    <string name="failed_permission_denied">Location permission was denied.</string>
+    <string name="failed_network">The network provider is unavailable.</string>
+    <string name="failed_play_services">Google Play services is unavailable.</string>
+    <string name="failed_settings_dialog">The location settings dialog could not be shown.</string>
+    <string name="failed_settings_denied">The required location settings were not turned on.</string>
+    <string name="failed_no_view">This configuration needs an activity or fragment.</string>
+    <string name="failed_unknown">Something went wrong.</string>
 </resources>

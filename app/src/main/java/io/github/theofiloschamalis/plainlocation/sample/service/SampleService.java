@@ -41,12 +41,12 @@ public class SampleService extends LocationBaseService {
         // calling super is required when extending from LocationBaseService
         super.onStartCommand(intent, flags, startId);
 
-        if(!isLocationRequested) {
+        if (!isLocationRequested) {
             isLocationRequested = true;
             getLocation();
         }
 
-        // Return type is depends on your requirements
+        // The return type depends on your requirements
         return START_NOT_STICKY;
     }
 
