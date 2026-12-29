@@ -35,6 +35,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -457,6 +458,97 @@ public class GooglePlayServicesLocationProviderTest {
         googlePlayServicesLocationProvider.onActivityResult(RequestCode.SETTINGS_API, Activity.RESULT_OK, null);
 
         assertThat(googlePlayServicesLocationProvider.isDialogShowing()).isFalse();
+        verify(mockedSource, never()).requestLocationUpdate();
+    }
+
+    @Test
+    public void initialResumeWaitsForSettingsBeforeStartingLiveUpdates() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        when(googlePlayServicesConfiguration.askForSettingsApi()).thenReturn(true);
+
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(mockedSource).checkLocationSettings();
+        verify(mockedSource, never()).requestLocationUpdate();
+        googlePlayServicesLocationProvider.onSuccess(mock(LocationSettingsResponse.class));
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(mockedSource).requestLocationUpdate();
+        verify(locationListener).onProcessTypeChanged(ProcessType.GETTING_LOCATION_FROM_GOOGLE_PLAY_SERVICES);
+    }
+
+    @Test
+    public void directTrackingRequestSurvivesRepeatedResumesAndRestartsOnceAfterPause() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+        googlePlayServicesLocationProvider.onResume();
+        verify(mockedSource).requestLocationUpdate();
+
+        googlePlayServicesLocationProvider.onPause();
+        googlePlayServicesLocationProvider.onResume();
+        googlePlayServicesLocationProvider.onResume();
+        verify(mockedSource, times(2)).requestLocationUpdate();
+    }
+
+    @Test
+    public void settingsSuccessWhilePausedDefersUpdatesUntilResume() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        when(googlePlayServicesConfiguration.askForSettingsApi()).thenReturn(true);
+
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onPause();
+        googlePlayServicesLocationProvider.onSuccess(mock(LocationSettingsResponse.class));
+        verify(mockedSource, never()).requestLocationUpdate();
+
+        googlePlayServicesLocationProvider.onResume();
+        verify(mockedSource).requestLocationUpdate();
+    }
+
+    @Test
+    public void deniedSettingsDoNotStartUpdatesOnResume() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        when(googlePlayServicesConfiguration.askForSettingsApi()).thenReturn(true);
+        when(googlePlayServicesConfiguration.failOnSettingsApiSuspended()).thenReturn(true);
+
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+        googlePlayServicesLocationProvider.onFailure(new IllegalStateException());
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(locationListener).onLocationFailed(FailType.GOOGLE_PLAY_SERVICES_SETTINGS_DENIED);
+        verify(mockedSource, never()).requestLocationUpdate();
+    }
+
+    @Test
+    public void acceptingSettingsDialogBeforeResumeStartsOneLiveRequest() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        when(googlePlayServicesConfiguration.askForSettingsApi()).thenReturn(true);
+
+        googlePlayServicesLocationProvider.get();
+        makeSettingsDialogIsOnTrue();
+        googlePlayServicesLocationProvider.onPause();
+        googlePlayServicesLocationProvider.onActivityResult(RequestCode.SETTINGS_API, Activity.RESULT_OK, null);
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(mockedSource).requestLocationUpdate();
+    }
+
+    @Test
+    public void cancellingFromProcessListenerPreventsRegistration() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        doAnswer(invocation -> {
+            googlePlayServicesLocationProvider.cancel();
+            return null;
+        }).when(locationListener).onProcessTypeChanged(ProcessType.GETTING_LOCATION_FROM_GOOGLE_PLAY_SERVICES);
+
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+
         verify(mockedSource, never()).requestLocationUpdate();
     }
 

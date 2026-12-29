@@ -27,11 +27,13 @@ import java.lang.ref.WeakReference;
 
 public class GooglePlayServicesLocationProvider extends LocationProvider implements SourceListener {
 
+    private enum RequestState { PREPARING, READY, ACTIVE, FINISHED }
+
     private final WeakReference<FallbackListener> fallbackListener;
 
     private boolean settingsDialogIsOn = false;
-    private boolean awaitingLastLocation;
-    private boolean finished;
+    private RequestState state = RequestState.READY;
+    private boolean paused;
 
     private GooglePlayServicesLocationSource googlePlayServicesLocationSource;
 
@@ -41,8 +43,9 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void onResume() {
-        // The first resume can run between get() and the asynchronous cache response.
-        if (!finished && !awaitingLastLocation && !settingsDialogIsOn
+        paused = false;
+        // A first resume can race the cache lookup, settings check or an existing subscription.
+        if (state == RequestState.READY && !settingsDialogIsOn
               && (isWaiting() || getConfiguration().keepTracking())) {
             requestLocationUpdate();
         }
@@ -50,8 +53,10 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void onPause() {
+        paused = true;
         // not getSourceProvider, because we don't want to create if it doesn't already exist
         if (!settingsDialogIsOn && googlePlayServicesLocationSource != null) {
+            if (state == RequestState.ACTIVE) state = RequestState.READY;
             removeLocationUpdates();
         }
     }
@@ -69,8 +74,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void get() {
-        finished = false;
-        awaitingLastLocation = false;
+        state = RequestState.PREPARING;
         setWaiting(true);
 
         if (getContext() != null) {
@@ -84,7 +88,6 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
             } else {
                 // Try to get last location, if failed then request fresh location
                 try {
-                    awaitingLastLocation = true;
                     getSourceProvider().requestLastLocation();
                 } catch (SecurityException denied) {
                     failed(FailType.PERMISSION_DENIED);
@@ -97,7 +100,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void cancel() {
-        finished = true;
+        state = RequestState.FINISHED;
         settingsDialogIsOn = false;
         setWaiting(false);
         removeLocationUpdates();
@@ -107,7 +110,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (!finished && requestCode == RequestCode.SETTINGS_API) {
+        if (state != RequestState.FINISHED && requestCode == RequestCode.SETTINGS_API) {
             settingsDialogIsOn = false;
 
             if (resultCode == Activity.RESULT_OK) {
@@ -122,12 +125,12 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     }
 
     public void onLocationChanged(@NonNull Location location) {
-        if (finished) return;
+        if (state == RequestState.FINISHED) return;
 
         setWaiting(false);
         if (!getConfiguration().keepTracking()) {
             // Already queued callbacks can still arrive after removeLocationUpdates().
-            finished = true;
+            state = RequestState.FINISHED;
             removeLocationUpdates();
         }
         if (getListener() != null) {
@@ -137,7 +140,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void onLocationResult(@Nullable LocationResult locationResult) {
-        if (finished || locationResult == null) return;
+        if (state == RequestState.FINISHED || locationResult == null) return;
 
         if (!getConfiguration().keepTracking()) {
             Location latest = locationResult.getLastLocation();
@@ -151,7 +154,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void onSuccess(LocationSettingsResponse locationSettingsResponse) {
-        if (finished) return;
+        if (state == RequestState.FINISHED) return;
         // All location settings are satisfied. The client can initialize location
         // requests here.
         LogUtils.logI("We got GPS, Wifi and/or Cell network providers enabled enough "
@@ -161,7 +164,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     @Override
     public void onFailure(@NonNull Exception exception) {
-        if (finished) return;
+        if (state == RequestState.FINISHED) return;
         if (!(exception instanceof ApiException)) {
             settingsApiFail(FailType.GOOGLE_PLAY_SERVICES_SETTINGS_DENIED);
             return;
@@ -221,15 +224,14 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
      */
     @Override
     public void onLastKnowLocationTaskReceived(@NonNull Task<Location> task) {
-        awaitingLastLocation = false;
-        if (finished) return;
+        if (state == RequestState.FINISHED) return;
         if (task.isSuccessful() && task.getResult() != null) {
             Location lastKnownLocation = task.getResult();
 
             LogUtils.logI("LastKnowLocation is available.");
             onLocationChanged(lastKnownLocation);
 
-            if (!finished && getConfiguration().keepTracking()) {
+            if (state != RequestState.FINISHED && getConfiguration().keepTracking()) {
                 LogUtils.logI("Configuration requires keepTracking.");
                 locationRequired();
             }
@@ -251,8 +253,16 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     }
 
     void requestLocationUpdate() {
+        if (state == RequestState.ACTIVE || state == RequestState.FINISHED) return;
+        if (paused) {
+            state = RequestState.READY;
+            return;
+        }
+
+        state = RequestState.ACTIVE;
         if (getListener() != null) {
             getListener().onProcessTypeChanged(ProcessType.GETTING_LOCATION_FROM_GOOGLE_PLAY_SERVICES);
+            if (state != RequestState.ACTIVE) return; // The listener may cancel or pause.
         }
 
         LogUtils.logI("Requesting location update...");
@@ -275,7 +285,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     }
 
     void failed(@FailType int type) {
-        finished = true;
+        state = RequestState.FINISHED;
         setWaiting(false);
         if (type != FailType.PERMISSION_DENIED && getConfiguration().googlePlayServicesConfiguration().fallbackToDefault()
               && fallbackListener.get() != null) {
