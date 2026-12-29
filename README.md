@@ -4,7 +4,7 @@ Plain Location is a Java library for Android 6.0 (API 23) and above. It handles 
 
 Created and maintained by [Theofilos Chamalis](https://github.com/Theofilos-Chamalis).
 
-## Try it locally
+## Build from source
 
 Use JDK 21, the Android SDK platform for API 37 and Android SDK Build Tools 37.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in `local.properties`.
 
@@ -16,12 +16,11 @@ Open the [sample app](app/src/main) in Android Studio to try the activity, fragm
 
 ## Add the library to an Android app
 
-Version 1.0.0 is prepared for local testing. It has not been published to Maven Central. After running the command above, add the local repository to your app's `settings.gradle` alongside Google and Maven Central.
+Plain Location is available from Maven Central. Make sure your app's `settings.gradle` includes Google and Maven Central.
 
 ```groovy
 dependencyResolutionManagement {
     repositories {
-        mavenLocal { content { includeGroup 'io.github.theofilos-chamalis' } }
         google()
         mavenCentral()
     }
@@ -36,11 +35,9 @@ dependencies {
 }
 ```
 
-After the public release, remove the local repository to resolve the same coordinates from Maven Central. The Android archive uses Maven packaging `aar`.
-
 ## Compatibility
 
-AppCompat 1.8.0 and Google Play services Location 21.4.0 both require API 23. Apps targeting older devices must raise their minimum SDK to use this build. The Java package and public method signatures are unchanged from the earlier local build.
+AppCompat 1.8.0 and Google Play services Location 21.4.0 both require API 23. Apps targeting older devices must raise their minimum SDK to use this build.
 
 Plain Location explicitly requests a five-minute interval and a one-minute minimum interval by default. When passing a custom `LocationRequest`, set the minimum interval explicitly if timing matters. [Play services Location 21.4.0](https://developers.google.com/android/guides/releases#june_25_2026) now uses half the requested interval as the implicit minimum.
 
