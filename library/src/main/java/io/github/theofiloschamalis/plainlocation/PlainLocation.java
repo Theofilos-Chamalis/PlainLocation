@@ -23,10 +23,10 @@ import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
 public class PlainLocation implements PermissionListener {
 
-    private LocationListener listener;
-    private LocationConfiguration configuration;
-    private LocationProvider activeProvider;
-    private PermissionProvider permissionProvider;
+    private final LocationListener listener;
+    private final LocationConfiguration configuration;
+    private final LocationProvider activeProvider;
+    private final PermissionProvider permissionProvider;
 
     /**
      * Library tries to log as much as possible in order to make it transparent to see what is actually going on

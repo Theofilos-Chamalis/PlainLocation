@@ -21,10 +21,10 @@ import java.lang.ref.WeakReference;
 
 public abstract class PermissionProvider {
 
-    private WeakReference<ContextProcessor> weakContextProcessor;
+    @Nullable private ContextProcessor contextProcessor;
     private WeakReference<PermissionListener> weakPermissionListener;
     private final String[] requiredPermissions;
-    private DialogProvider rationalDialogProvider;
+    private final DialogProvider rationalDialogProvider;
 
     /**
      * This class is responsible to get required permissions, and notify {@linkplain PlainLocation}.
@@ -66,15 +66,15 @@ public abstract class PermissionProvider {
     }
 
     @Nullable protected Context getContext() {
-        return weakContextProcessor.get() == null ? null : weakContextProcessor.get().getContext();
+        return contextProcessor == null ? null : contextProcessor.getContext();
     }
 
     @Nullable protected Activity getActivity() {
-        return weakContextProcessor.get() == null ? null : weakContextProcessor.get().getActivity();
+        return contextProcessor == null ? null : contextProcessor.getActivity();
     }
 
     @Nullable protected Fragment getFragment() {
-        return weakContextProcessor.get() == null ? null : weakContextProcessor.get().getFragment();
+        return contextProcessor == null ? null : contextProcessor.getFragment();
     }
 
     /**
@@ -82,7 +82,7 @@ public abstract class PermissionProvider {
      */
     @CallSuper
     public void setContextProcessor(ContextProcessor contextProcessor) {
-        this.weakContextProcessor = new WeakReference<>(contextProcessor);
+        this.contextProcessor = contextProcessor;
     }
 
     /**

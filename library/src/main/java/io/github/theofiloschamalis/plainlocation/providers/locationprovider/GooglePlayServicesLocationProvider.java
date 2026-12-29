@@ -23,13 +23,11 @@ import io.github.theofiloschamalis.plainlocation.helper.LogUtils;
 import io.github.theofiloschamalis.plainlocation.listener.FallbackListener;
 import io.github.theofiloschamalis.plainlocation.providers.locationprovider.GooglePlayServicesLocationSource.SourceListener;
 
-import java.lang.ref.WeakReference;
-
 public class GooglePlayServicesLocationProvider extends LocationProvider implements SourceListener {
 
     private enum RequestState { PREPARING, READY, ACTIVE, FINISHED }
 
-    private final WeakReference<FallbackListener> fallbackListener;
+    private final FallbackListener fallbackListener;
 
     private boolean settingsDialogIsOn = false;
     private RequestState state = RequestState.READY;
@@ -38,7 +36,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     private GooglePlayServicesLocationSource googlePlayServicesLocationSource;
 
     GooglePlayServicesLocationProvider(FallbackListener fallbackListener) {
-        this.fallbackListener = new WeakReference<>(fallbackListener);
+        this.fallbackListener = fallbackListener;
     }
 
     @Override
@@ -288,8 +286,8 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
         state = RequestState.FINISHED;
         setWaiting(false);
         if (type != FailType.PERMISSION_DENIED && getConfiguration().googlePlayServicesConfiguration().fallbackToDefault()
-              && fallbackListener.get() != null) {
-            fallbackListener.get().onFallback();
+              && fallbackListener != null) {
+            fallbackListener.onFallback();
         } else {
             if (getListener() != null) {
                 getListener().onLocationFailed(type);

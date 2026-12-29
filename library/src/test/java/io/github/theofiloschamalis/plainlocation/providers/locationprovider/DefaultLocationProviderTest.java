@@ -25,7 +25,10 @@ import org.mockito.MockitoAnnotations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -86,9 +89,61 @@ public class DefaultLocationProviderTest {
     public void onDestroyShouldRemoveInstances() {
         defaultLocationProvider.onDestroy();
 
-        verify(defaultLocationSource).removeLocationUpdates(defaultLocationProvider);
-        verify(defaultLocationSource).removeSwitchTask();
-        verify(defaultLocationSource).removeUpdateRequest();
+        verify(updateRequest).release();
+        verify(continuousTask).stop();
+    }
+
+    @Test
+    public void callsAfterDestroyShouldBeIgnored() {
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        defaultLocationProvider.onDestroy();
+
+        defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
+        defaultLocationProvider.onPause();
+        defaultLocationProvider.onResume();
+        defaultLocationProvider.onDestroy();
+
+        verify(locationListener, never()).onLocationChanged(any());
+        verify(updateRequest, never()).run();
+    }
+
+    @Test
+    public void onResumeShouldNotRestartAFinishedSingleRequest() {
+        defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
+
+        defaultLocationProvider.onPause();
+        defaultLocationProvider.onResume();
+        defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
+
+        verify(updateRequest, never()).run();
+        verify(locationListener).onLocationChanged(DUMMY_LOCATION);
+    }
+
+    @Test
+    public void onResumeShouldNotRestartACancelledRequest() {
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        defaultLocationProvider.cancel();
+
+        defaultLocationProvider.onResume();
+
+        verify(updateRequest, never()).run();
+        assertThat(defaultLocationProvider.isWaiting()).isFalse();
+    }
+
+    @Test
+    public void destroyingFromLastKnownLocationCallbackShouldNotRequestUpdates() {
+        Location location = new Location(GPS_PROVIDER);
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        when(defaultLocationSource.getLastKnownLocation(GPS_PROVIDER)).thenReturn(location);
+        when(defaultLocationSource.isLocationSufficient(any(), anyLong(), anyFloat())).thenReturn(true);
+        doAnswer(invocation -> {
+            defaultLocationProvider.onDestroy();
+            return null;
+        }).when(locationListener).onLocationChanged(location);
+
+        defaultLocationProvider.askForLocation(GPS_PROVIDER);
+
+        verify(defaultLocationProvider, never()).requestUpdateLocation();
     }
 
     @Test
@@ -109,6 +164,7 @@ public class DefaultLocationProviderTest {
 
     @Test
     public void onResumeShouldResumeUpdateRequest() {
+        defaultLocationProvider.setWaiting(true);
         defaultLocationProvider.onResume();
 
         verify(updateRequest).run();
@@ -400,29 +456,11 @@ public class DefaultLocationProviderTest {
     }
 
     @Test
-    public void onLocationChangedShouldNotStopSwitchTaskIfSwitchTaskIsRemoved() {
-        when(defaultLocationSource.switchTaskIsRemoved()).thenReturn(true);
-
-        defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
-        verify(continuousTask, never()).stop();
-    }
-
-    @Test
-    public void onLocationChangedShouldReturnIfUpdateRequestIsRemoved() {
-        when(defaultLocationSource.updateRequestIsRemoved()).thenReturn(true);
-
-        defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
-
-        verify(defaultLocationProvider, never()).onLocationReceived(DUMMY_LOCATION);
-    }
-
-    @Test
     public void onLocationChangedShouldRemoveUpdatesWhenKeepTrackingFalse() {
         when(locationConfiguration.keepTracking()).thenReturn(false);
 
         defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
 
-        verify(defaultLocationSource).removeLocationUpdates(defaultLocationProvider);
         verify(updateRequest).release();
     }
 
@@ -432,7 +470,6 @@ public class DefaultLocationProviderTest {
 
         defaultLocationProvider.onLocationChanged(DUMMY_LOCATION);
 
-        verify(defaultLocationSource, never()).removeLocationUpdates(defaultLocationProvider);
         verify(updateRequest, never()).release();
     }
 

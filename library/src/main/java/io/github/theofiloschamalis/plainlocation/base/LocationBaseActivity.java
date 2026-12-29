@@ -10,7 +10,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.theofiloschamalis.plainlocation.PlainLocation;
 import io.github.theofiloschamalis.plainlocation.configuration.LocationConfiguration;
-import io.github.theofiloschamalis.plainlocation.constants.ProcessType;
 import io.github.theofiloschamalis.plainlocation.listener.LocationListener;
 
 public abstract class LocationBaseActivity extends AppCompatActivity implements LocationListener {
@@ -76,30 +75,5 @@ public abstract class LocationBaseActivity extends AppCompatActivity implements 
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         plainLocation.onRequestPermissionsResult(requestCode, permissions, grantResults);
-    }
-
-    @Override
-    public void onProcessTypeChanged(@ProcessType int processType) {
-        // override if needed
-    }
-
-    @Override
-    public void onPermissionGranted(boolean alreadyHadPermission) {
-        // override if needed
-    }
-
-    @Override
-    public void onStatusChanged(String provider, int status, Bundle extras) {
-        // override if needed
-    }
-
-    @Override
-    public void onProviderEnabled(String provider) {
-        // override if needed
-    }
-
-    @Override
-    public void onProviderDisabled(String provider) {
-        // override if needed
     }
 }

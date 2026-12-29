@@ -120,6 +120,17 @@ public class DispatcherLocationProviderTest {
     }
 
     @Test
+    public void getShouldCancelThePreviousRequest() {
+        dispatcherLocationProvider.setLocationProvider(defaultLocationProvider);
+        when(locationConfiguration.googlePlayServicesConfiguration()).thenReturn(null);
+
+        dispatcherLocationProvider.get();
+
+        verify(defaultLocationProvider).cancel();
+        verify(defaultLocationProvider).get();
+    }
+
+    @Test
     public void isWaitingShouldReturnFalseWhenNoActiveProvider() {
         assertThat(dispatcherLocationProvider.isWaiting()).isFalse();
     }

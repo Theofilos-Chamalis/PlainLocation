@@ -15,14 +15,12 @@ import io.github.theofiloschamalis.plainlocation.helper.LogUtils;
 import io.github.theofiloschamalis.plainlocation.listener.LocationListener;
 import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
-import java.lang.ref.WeakReference;
-
 public abstract class LocationProvider {
 
     private boolean isWaiting = false;
     private LocationConfiguration configuration;
     private ContextProcessor contextProcessor;
-    private WeakReference<LocationListener> weakLocationListener;
+    @Nullable private LocationListener listener;
 
     /**
      * This method is called immediately once the LocationProvider is set to {@linkplain PlainLocation}
@@ -32,7 +30,7 @@ public abstract class LocationProvider {
           LocationListener listener) {
         this.contextProcessor = contextProcessor;
         this.configuration = configuration;
-        this.weakLocationListener = new WeakReference<>(listener);
+        this.listener = listener;
         initialize();
     }
 
@@ -43,7 +41,7 @@ public abstract class LocationProvider {
     public void configure(LocationProvider locationProvider) {
         this.contextProcessor = locationProvider.contextProcessor;
         this.configuration = locationProvider.configuration;
-        this.weakLocationListener = locationProvider.weakLocationListener;
+        this.listener = locationProvider.listener;
         initialize();
     }
 
@@ -92,11 +90,12 @@ public abstract class LocationProvider {
     }
 
     /**
-     * To remove location updates while getting from GPS or Network Provider
+     * Releases the listener. The listener is held strongly until then, because location services can keep
+     * this provider alive longer than the PlainLocation instance which created it.
      */
     @CallSuper
     public void onDestroy() {
-        weakLocationListener.clear();
+        listener = null;
     }
 
     public void onPause() {
@@ -111,7 +110,7 @@ public abstract class LocationProvider {
 
     @Nullable
     protected LocationListener getListener() {
-        return weakLocationListener.get();
+        return listener;
     }
 
     @Nullable

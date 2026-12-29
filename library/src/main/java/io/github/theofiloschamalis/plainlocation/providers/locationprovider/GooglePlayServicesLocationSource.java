@@ -21,7 +21,6 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.LocationSettingsResponse;
 import com.google.android.gms.location.SettingsClient;
-import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
@@ -33,12 +32,9 @@ class GooglePlayServicesLocationSource extends LocationCallback {
     private final SettingsClient settingsClient;
     private final LocationRequest locationRequest;
     private final SourceListener sourceListener;
+    private boolean requested;
 
     interface SourceListener extends OnSuccessListener<LocationSettingsResponse>, OnFailureListener {
-        void onSuccess(LocationSettingsResponse locationSettingsResponse);
-
-        void onFailure(@NonNull Exception exception);
-
         void onLocationResult(@Nullable LocationResult locationResult);
 
         void onLastKnowLocationTaskReceived(@NonNull Task<Location> task);
@@ -58,19 +54,8 @@ class GooglePlayServicesLocationSource extends LocationCallback {
                                 .addLocationRequest(locationRequest)
                                 .build()
                 )
-                .addOnSuccessListener(new OnSuccessListener<LocationSettingsResponse>() {
-                    @Override
-                    public void onSuccess(LocationSettingsResponse locationSettingsResponse) {
-                        if (sourceListener != null)
-                            sourceListener.onSuccess(locationSettingsResponse);
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception exception) {
-                        if (sourceListener != null) sourceListener.onFailure(exception);
-                    }
-                });
+                .addOnSuccessListener(sourceListener)
+                .addOnFailureListener(sourceListener);
     }
 
     void startSettingsApiResolutionForResult(@NonNull ResolvableApiException resolvable, Activity activity) throws SendIntentException {
@@ -81,28 +66,23 @@ class GooglePlayServicesLocationSource extends LocationCallback {
     void requestLocationUpdate() {
         // This method is suited for the foreground use cases
         fusedLocationProviderClient.requestLocationUpdates(locationRequest, this, Looper.myLooper());
+        requested = true;
     }
 
-    @NonNull
-    Task<Void> removeLocationUpdates() {
-        return fusedLocationProviderClient.removeLocationUpdates(this);
+    void removeLocationUpdates() {
+        if (!requested) return;
+        requested = false;
+        fusedLocationProviderClient.removeLocationUpdates(this);
     }
 
     @RequiresPermission(anyOf = {Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION})
     void requestLastLocation() {
         fusedLocationProviderClient.getLastLocation()
-                .addOnCompleteListener(new OnCompleteListener<Location>() {
-                    @Override
-                    public void onComplete(@NonNull Task<Location> task) {
-                        if (sourceListener != null)
-                            sourceListener.onLastKnowLocationTaskReceived(task);
-                    }
-                });
+                .addOnCompleteListener(sourceListener::onLastKnowLocationTaskReceived);
     }
 
     @Override
     public void onLocationResult(@Nullable LocationResult locationResult) {
-        if (sourceListener != null) sourceListener.onLocationResult(locationResult);
+        sourceListener.onLocationResult(locationResult);
     }
-
 }

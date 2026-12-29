@@ -14,7 +14,8 @@ public interface LocationListener {
      *
      * @param processType new on going process
      */
-    void onProcessTypeChanged(@ProcessType int processType);
+    default void onProcessTypeChanged(@ProcessType int processType) {
+    }
 
     /**
      * This method will be invoked whenever new location update received
@@ -34,24 +35,27 @@ public interface LocationListener {
      * You can determine if permission is just granted or
      * did the application already have it by checking boolean input of this method.
      */
-    void onPermissionGranted(boolean alreadyHadPermission);
+    default void onPermissionGranted(boolean alreadyHadPermission) {
+    }
 
     /**
      * This method will be invoked if only you use android.location.LocationManager
      * with GPS or Network Providers to receive location
      */
-    void onStatusChanged(String provider, int status, Bundle extras);
+    default void onStatusChanged(String provider, int status, Bundle extras) {
+    }
 
     /**
      * This method will be invoked if only you use android.location.LocationManager
      * with GPS or Network Providers to receive location
      */
-    void onProviderEnabled(String provider);
+    default void onProviderEnabled(String provider) {
+    }
 
     /**
      * This method will be invoked if only you use android.location.LocationManager
      * with GPS or Network Providers to receive location
      */
-    void onProviderDisabled(String provider);
-
+    default void onProviderDisabled(String provider) {
+    }
 }

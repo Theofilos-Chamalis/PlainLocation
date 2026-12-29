@@ -15,6 +15,7 @@ public class UpdateRequest {
     private String provider;
     private long minTime;
     private float minDistance;
+    private boolean active;
 
     public UpdateRequest(LocationManager locationManager, LocationListener locationListener) {
         this.locationManager = locationManager;
@@ -23,6 +24,7 @@ public class UpdateRequest {
 
     @RequiresPermission(anyOf = {Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION})
     public void run(String provider, long minTime, float minDistance) {
+        release();
         this.provider = provider;
         this.minTime = minTime;
         this.minDistance = minDistance;
@@ -31,18 +33,19 @@ public class UpdateRequest {
 
     @RequiresPermission(anyOf = {Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION})
     public void run() {
-        if(StringUtils.isNotEmpty(provider)) {
+        if (!active && StringUtils.isNotEmpty(provider)) {
             locationManager.requestLocationUpdates(provider, minTime, minDistance, locationListener);
+            active = true;
         }
     }
 
     public void release() {
-        if (locationManager == null) return;
+        if (!active) return;
+        active = false;
         try {
             locationManager.removeUpdates(locationListener);
         } catch (SecurityException ignored) {
             // Older Android versions require location permission even during cleanup.
         }
     }
-
 }

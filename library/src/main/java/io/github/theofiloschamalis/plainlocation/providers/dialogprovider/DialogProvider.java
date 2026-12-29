@@ -14,7 +14,7 @@ import java.lang.ref.WeakReference;
 
 public abstract class DialogProvider {
 
-    private WeakReference<DialogListener> weakDialogListener;
+    private WeakReference<DialogListener> weakDialogListener = new WeakReference<>(null);
 
     /**
      * Create a dialog object on given context

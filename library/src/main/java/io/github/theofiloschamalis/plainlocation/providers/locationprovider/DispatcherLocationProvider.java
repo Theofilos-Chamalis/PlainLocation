@@ -2,7 +2,6 @@
 package io.github.theofiloschamalis.plainlocation.providers.locationprovider;
 
 import android.app.Dialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 
 import androidx.annotation.NonNull;
@@ -52,8 +51,7 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
 
         getSourceProvider().gpServicesSwitchTask().stop();
 
-        dispatcherLocationSource = null;
-        gpServicesDialog = null;
+        dismissGpServicesDialog();
     }
 
     @Override
@@ -63,6 +61,7 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
         }
 
         getSourceProvider().gpServicesSwitchTask().stop();
+        dismissGpServicesDialog();
     }
 
     @Override
@@ -104,6 +103,9 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
 
     @Override
     public void get() {
+        // Otherwise a second call would leave the previous provider subscribed with nothing able to stop it.
+        cancel();
+
         if (getConfiguration().googlePlayServicesConfiguration() != null) {
             checkGooglePlayServicesAvailability(true);
         } else {
@@ -165,17 +167,12 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
     void resolveGooglePlayServices(int gpServicesAvailability) {
         LogUtils.logI("Asking user to handle GooglePlayServices error...");
         gpServicesDialog = getSourceProvider().getGoogleApiErrorDialog(getActivity(), gpServicesAvailability,
-              RequestCode.GOOGLE_PLAY_SERVICES, new DialogInterface.OnCancelListener() {
-                  @Override
-                  public void onCancel(DialogInterface dialog) {
-                      LogUtils.logI("GooglePlayServices error could've been resolved, "
-                            + "but user canceled it.");
-                      continueWithDefaultProviders();
-                  }
+              RequestCode.GOOGLE_PLAY_SERVICES, dialog -> {
+                  LogUtils.logI("GooglePlayServices error could've been resolved, but user canceled it.");
+                  continueWithDefaultProviders();
               });
 
         if (gpServicesDialog != null) {
-
             /*
             The SERVICE_INVALID, SERVICE_UPDATING errors cannot be resolved via user action.
             In these cases, when user closes dialog by clicking OK button, OnCancelListener is not called.
@@ -186,14 +183,12 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
                 case ConnectionResult.SERVICE_INVALID:
                 // Google Play service is currently being updated on this device.
                 case ConnectionResult.SERVICE_UPDATING:
-                    gpServicesDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                        @Override
-                        public void onDismiss(DialogInterface dialog) {
-                            LogUtils.logI("GooglePlayServices error could not have been resolved");
-                            continueWithDefaultProviders();
-                        }
+                    // Canceling also dismisses, so handle it only once.
+                    gpServicesDialog.setOnCancelListener(null);
+                    gpServicesDialog.setOnDismissListener(dialog -> {
+                        LogUtils.logI("GooglePlayServices error could not have been resolved");
+                        continueWithDefaultProviders();
                     });
-
                     break;
             }
 
@@ -202,6 +197,14 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
             LogUtils.logI("GooglePlayServices error could've been resolved, but since PlainLocation "
                   + "is not running on an Activity, dialog cannot be displayed.");
             continueWithDefaultProviders();
+        }
+    }
+
+    private void dismissGpServicesDialog() {
+        if (gpServicesDialog != null) {
+            gpServicesDialog.setOnDismissListener(null); // Closing it from here must not start another provider.
+            gpServicesDialog.dismiss();
+            gpServicesDialog = null;
         }
     }
 

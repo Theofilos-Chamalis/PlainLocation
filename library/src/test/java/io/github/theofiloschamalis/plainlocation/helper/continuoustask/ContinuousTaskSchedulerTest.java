@@ -140,4 +140,29 @@ public class ContinuousTaskSchedulerTest {
         verifyNoMoreInteractions(continuousTask);
     }
 
+    @Test
+    public void pausedTimeShouldNotCountTowardsTheDelay() {
+        continuousTaskScheduler.delayed(DELAY);
+        when(continuousTask.getCurrentTime()).thenReturn(INITIAL_TIME + DURATION);
+        continuousTaskScheduler.onPause();
+
+        when(continuousTask.getCurrentTime()).thenReturn(INITIAL_TIME + 100 * DELAY);
+        continuousTaskScheduler.onPause(); // A repeated pause must not count either.
+        continuousTaskScheduler.onResume();
+        when(continuousTask.getCurrentTime()).thenReturn(INITIAL_TIME + 100 * DELAY + DURATION);
+        continuousTaskScheduler.onPause();
+        continuousTaskScheduler.onResume();
+
+        verify(continuousTask).schedule(DELAY - DURATION);
+        verify(continuousTask).schedule(DELAY - 2 * DURATION);
+    }
+
+    @Test
+    public void delayedShouldReplaceAScheduledTask() {
+        continuousTaskScheduler.delayed(DELAY);
+        continuousTaskScheduler.delayed(DURATION);
+
+        verify(continuousTask).unregister();
+        verify(continuousTask).schedule(DURATION);
+    }
 }

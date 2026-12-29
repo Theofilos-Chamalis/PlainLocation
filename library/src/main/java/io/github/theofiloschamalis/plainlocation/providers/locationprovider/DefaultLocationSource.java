@@ -13,15 +13,14 @@ import io.github.theofiloschamalis.plainlocation.helper.UpdateRequest;
 import io.github.theofiloschamalis.plainlocation.helper.continuoustask.ContinuousTask;
 import io.github.theofiloschamalis.plainlocation.helper.continuoustask.ContinuousTask.ContinuousTaskRunner;
 
-import java.util.Date;
 
 class DefaultLocationSource {
 
     static final String PROVIDER_SWITCH_TASK = "providerSwitchTask";
 
-    private LocationManager locationManager;
-    private UpdateRequest updateRequest;
-    private ContinuousTask cancelTask;
+    private final LocationManager locationManager;
+    private final UpdateRequest updateRequest;
+    private final ContinuousTask switchTask;
 
     DefaultLocationSource(
             Context context,
@@ -29,7 +28,7 @@ class DefaultLocationSource {
             LocationListener locationListener) {
         locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         updateRequest = new UpdateRequest(locationManager, locationListener);
-        cancelTask = new ContinuousTask(PROVIDER_SWITCH_TASK, continuousTaskRunner);
+        switchTask = new ContinuousTask(PROVIDER_SWITCH_TASK, continuousTaskRunner);
     }
 
     boolean isProviderEnabled(String provider) {
@@ -41,34 +40,8 @@ class DefaultLocationSource {
         return locationManager.getLastKnownLocation(provider);
     }
 
-    void removeLocationUpdates(LocationListener locationListener) {
-        try {
-            locationManager.removeUpdates(locationListener);
-        } catch (SecurityException ignored) {
-            // Older Android versions require location permission even during cleanup.
-        }
-    }
-
-    void removeUpdateRequest() {
-        updateRequest.release();
-        updateRequest = null;
-    }
-
-    void removeSwitchTask() {
-        cancelTask.stop();
-        cancelTask = null;
-    }
-
-    boolean switchTaskIsRemoved() {
-        return cancelTask == null;
-    }
-
-    boolean updateRequestIsRemoved() {
-        return updateRequest == null;
-    }
-
     ContinuousTask getProviderSwitchTask() {
-        return cancelTask;
+        return switchTask;
     }
 
     UpdateRequest getUpdateRequest() {
@@ -80,7 +53,7 @@ class DefaultLocationSource {
 
         float givenAccuracy = location.getAccuracy();
         long givenTime = location.getTime();
-        long minAcceptableTime = new Date().getTime() - acceptableTimePeriod;
+        long minAcceptableTime = System.currentTimeMillis() - acceptableTimePeriod;
 
         return minAcceptableTime <= givenTime && acceptableAccuracy >= givenAccuracy;
     }

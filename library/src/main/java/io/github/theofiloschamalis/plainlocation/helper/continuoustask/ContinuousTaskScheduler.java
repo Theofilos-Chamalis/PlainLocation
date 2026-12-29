@@ -7,10 +7,8 @@ class ContinuousTaskScheduler {
 
     private final ContinuousTask task;
 
-    private long requiredDelay = NONE;
-    private long initialTime = NONE;
+    private long startTime = NONE;
     private long remainingTime = NONE;
-
     private boolean isSet = false;
 
     ContinuousTaskScheduler(ContinuousTask task) {
@@ -22,17 +20,15 @@ class ContinuousTaskScheduler {
     }
 
     void delayed(long delay) {
-        requiredDelay = delay;
-        remainingTime = requiredDelay;
-        initialTime = task.getCurrentTime();
-
+        if (isSet) release();
+        remainingTime = delay;
         set(delay);
     }
 
     void onPause() {
-        if (requiredDelay != NONE) {
+        if (isSet) {
             release();
-            remainingTime = requiredDelay - (task.getCurrentTime() - initialTime);
+            remainingTime = Math.max(0, remainingTime - (task.getCurrentTime() - startTime));
         }
     }
 
@@ -49,6 +45,7 @@ class ContinuousTaskScheduler {
 
     void set(long delay) {
         if (!isSet) {
+            startTime = task.getCurrentTime();
             task.schedule(delay);
             isSet = true;
         }
@@ -60,10 +57,8 @@ class ContinuousTaskScheduler {
     }
 
     void clean() {
-        requiredDelay = NONE;
-        initialTime = NONE;
+        startTime = NONE;
         remainingTime = NONE;
         isSet = false;
     }
-
 }

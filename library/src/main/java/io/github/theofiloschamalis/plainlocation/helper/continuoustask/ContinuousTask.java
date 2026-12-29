@@ -2,6 +2,7 @@
 package io.github.theofiloschamalis.plainlocation.helper.continuoustask;
 
 import android.os.Handler;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 
@@ -44,6 +45,8 @@ public class ContinuousTask extends Handler implements Runnable {
 
     @Override
     public void run() {
+        // It has fired, so a later resume must not schedule it again.
+        continuousTaskScheduler.clean();
         continuousTaskRunner.runScheduledTask(taskId);
     }
 
@@ -56,6 +59,6 @@ public class ContinuousTask extends Handler implements Runnable {
     }
 
     long getCurrentTime() {
-        return System.currentTimeMillis();
+        return SystemClock.elapsedRealtime();
     }
 }

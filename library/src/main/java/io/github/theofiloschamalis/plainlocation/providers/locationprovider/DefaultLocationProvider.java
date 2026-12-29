@@ -29,20 +29,20 @@ public class DefaultLocationProvider extends LocationProvider
 
     private String provider;
     private Dialog gpsDialog;
+    private boolean stopped;
 
     @Override
     public void onDestroy() {
         super.onDestroy();
-
-        gpsDialog = null;
-
-        getSourceProvider().removeSwitchTask();
-        getSourceProvider().removeUpdateRequest();
-        getSourceProvider().removeLocationUpdates(this);
+        cancel();
     }
 
     @Override
     public void cancel() {
+        stopped = true;
+        setWaiting(false);
+        if (isDialogShowing()) gpsDialog.dismiss();
+        gpsDialog = null;
         getSourceProvider().getUpdateRequest().release();
         getSourceProvider().getProviderSwitchTask().stop();
     }
@@ -59,11 +59,15 @@ public class DefaultLocationProvider extends LocationProvider
     public void onResume() {
         super.onResume();
 
-        try {
-            getSourceProvider().getUpdateRequest().run();
-        } catch (SecurityException denied) {
-            onPermissionLost();
-            return;
+        if (stopped) return;
+
+        if (isWaiting() || getConfiguration().keepTracking()) {
+            try {
+                getSourceProvider().getUpdateRequest().run();
+            } catch (SecurityException denied) {
+                onPermissionLost();
+                return;
+            }
         }
 
         if (isWaiting()) {
@@ -86,7 +90,7 @@ public class DefaultLocationProvider extends LocationProvider
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == RequestCode.GPS_ENABLE) {
+        if (requestCode == RequestCode.GPS_ENABLE && !stopped) {
             if (isGPSProviderEnabled()) {
                 onGPSActivated();
             } else {
@@ -98,6 +102,7 @@ public class DefaultLocationProvider extends LocationProvider
 
     @Override
     public void get() {
+        stopped = false;
         setWaiting(true);
 
         // First check for GPS
@@ -150,10 +155,12 @@ public class DefaultLocationProvider extends LocationProvider
             onPermissionLost();
             return;
         }
+        if (stopped) return; // The listener may cancel or destroy when it receives the last known location.
 
         if (getConfiguration().keepTracking() || !locationIsAlreadyAvailable) {
             LogUtils.logI("Ask for location update...");
             notifyProcessChange();
+            if (stopped) return;
 
             if (!locationIsAlreadyAvailable) {
                 getSourceProvider().getProviderSwitchTask().delayed(getWaitPeriod());
@@ -224,37 +231,32 @@ public class DefaultLocationProvider extends LocationProvider
     }
 
     void onLocationReceived(Location location) {
+        setWaiting(false);
         if (getListener() != null) {
             getListener().onLocationChanged(location);
         }
-        setWaiting(false);
     }
 
     void onLocationFailed(@FailType int type) {
+        setWaiting(false);
         if (getListener() != null) {
             getListener().onLocationFailed(type);
         }
-        setWaiting(false);
     }
 
     @Override
     public void onLocationChanged(Location location) {
-        if (getSourceProvider().updateRequestIsRemoved()) {
-            return;
+        // Already queued callbacks can still arrive after the updates are removed.
+        if (stopped) return;
+
+        if (getConfiguration().keepTracking()) {
+            // We already found a location, so there is no need to switch provider or fail.
+            getSourceProvider().getProviderSwitchTask().stop();
+        } else {
+            cancel();
         }
 
         onLocationReceived(location);
-
-        // Remove cancelLocationTask because we have already find location,
-        // no need to switch or call fail
-        if (!getSourceProvider().switchTaskIsRemoved()) {
-            getSourceProvider().getProviderSwitchTask().stop();
-        }
-
-        if (!getConfiguration().keepTracking()) {
-            getSourceProvider().getUpdateRequest().release();
-            getSourceProvider().removeLocationUpdates(this);
-        }
     }
 
     /**
