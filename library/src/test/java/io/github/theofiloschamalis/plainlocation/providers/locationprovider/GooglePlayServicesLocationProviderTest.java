@@ -39,6 +39,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -179,6 +180,73 @@ public class GooglePlayServicesLocationProviderTest {
         googlePlayServicesLocationProvider.get();
 
         verify(mockedSource).requestLastLocation();
+    }
+
+    @Test
+    public void initialResumeWaitsForCachedLocationBeforeStartingUpdates() {
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(mockedSource, never()).requestLocationUpdate();
+        FakeSimpleTask<Location> cached = new FakeSimpleTask<>();
+        cached.success(location);
+        googlePlayServicesLocationProvider.onLastKnowLocationTaskReceived(cached);
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+
+        verify(locationListener).onLocationChanged(location);
+        verify(mockedSource, never()).requestLocationUpdate();
+    }
+
+    @Test
+    public void emptyCacheStartsLiveUpdatesOnce() {
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onResume();
+        FakeSimpleTask<Location> cached = new FakeSimpleTask<>();
+        cached.success(null);
+        googlePlayServicesLocationProvider.onLastKnowLocationTaskReceived(cached);
+
+        verify(mockedSource).requestLocationUpdate();
+    }
+
+    @Test
+    public void cancelledRequestIgnoresDelayedCacheAndSettingsCallbacks() {
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.cancel();
+        FakeSimpleTask<Location> cached = new FakeSimpleTask<>();
+        cached.success(location);
+        googlePlayServicesLocationProvider.onLastKnowLocationTaskReceived(cached);
+        googlePlayServicesLocationProvider.onSuccess(mock(LocationSettingsResponse.class));
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+
+        verify(locationListener, never()).onLocationChanged(any());
+        verify(mockedSource, never()).requestLocationUpdate();
+    }
+
+    @Test
+    public void singleRequestDeliversOnlyNewestLocationFromBatchAndCanStartAgain() {
+        Location older = mock(Location.class);
+        List<Location> batch = new ArrayList<>();
+        batch.add(older);
+        batch.add(location);
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onLocationResult(LocationResult.create(batch));
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+
+        verify(locationListener, never()).onLocationChanged(older);
+        verify(locationListener, times(2)).onLocationChanged(location);
+    }
+
+    @Test
+    public void trackingStillDeliversAllLocationsInBatch() {
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        List<Location> batch = new ArrayList<>();
+        batch.add(location);
+        batch.add(location);
+        googlePlayServicesLocationProvider.onLocationResult(LocationResult.create(batch));
+
+        verify(locationListener, times(2)).onLocationChanged(location);
+        verify(mockedSource, never()).removeLocationUpdates();
     }
 
     @Test
@@ -365,6 +433,42 @@ public class GooglePlayServicesLocationProviderTest {
         googlePlayServicesLocationProvider.onSuccess(mock(LocationSettingsResponse.class));
 
         verify(googlePlayServicesLocationProvider).requestLocationUpdate();
+    }
+
+    @Test
+    public void unexpectedSettingsErrorUsesConfiguredFailureHandling() {
+        googlePlayServicesLocationProvider.onFailure(new IllegalStateException());
+
+        verify(googlePlayServicesLocationProvider).settingsApiFail(FailType.GOOGLE_PLAY_SERVICES_SETTINGS_DENIED);
+    }
+
+    @Test
+    public void missingResolutionFailsWithoutCastingToResolvableException() {
+        googlePlayServicesLocationProvider.onFailure(
+              new ApiException(new Status(LocationSettingsStatusCodes.RESOLUTION_REQUIRED)));
+
+        verify(googlePlayServicesLocationProvider).settingsApiFail(FailType.GOOGLE_PLAY_SERVICES_SETTINGS_DIALOG);
+    }
+
+    @Test
+    public void cancellingSettingsDialogIgnoresLateResult() {
+        makeSettingsDialogIsOnTrue();
+        googlePlayServicesLocationProvider.cancel();
+        googlePlayServicesLocationProvider.onActivityResult(RequestCode.SETTINGS_API, Activity.RESULT_OK, null);
+
+        assertThat(googlePlayServicesLocationProvider.isDialogShowing()).isFalse();
+        verify(mockedSource, never()).requestLocationUpdate();
+    }
+
+    @Test
+    public void pauseAndResumeRestartPendingLiveRequest() {
+        when(googlePlayServicesConfiguration.ignoreLastKnowLocation()).thenReturn(true);
+        googlePlayServicesLocationProvider.get();
+        googlePlayServicesLocationProvider.onPause();
+        googlePlayServicesLocationProvider.onResume();
+
+        verify(mockedSource).removeLocationUpdates();
+        verify(mockedSource, times(2)).requestLocationUpdate();
     }
 
     @Test
