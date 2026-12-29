@@ -1,0 +1,20 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'io.github.theofiloschamalis.plainlocation.sample'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'io.github.theofiloschamalis.plainlocation.sample'
+        minSdk = 14
+        targetSdk = 37
+        versionCode = 1
+        versionName = VERSION_NAME
+    }
+}
+
+dependencies {
+    implementation project(':library')
+}

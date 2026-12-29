@@ -1,0 +1,20 @@
+// Modified for Plain Location by Theofilos Chamalis. See NOTICE and LICENSE.
+package io.github.theofiloschamalis.plainlocation.helper;
+
+import androidx.annotation.Nullable;
+
+public final class StringUtils {
+
+    private StringUtils() {
+        // no instance
+    }
+
+    public static boolean isEmpty(@Nullable CharSequence str) {
+        return str == null || str.length() == 0;
+    }
+
+    public static boolean isNotEmpty(@Nullable CharSequence str) {
+        return str != null && str.length() > 0;
+    }
+
+}

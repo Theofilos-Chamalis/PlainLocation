@@ -1,0 +1,9 @@
+<!-- Modified for Plain Location by Theofilos Chamalis. -->
+<resources>
+    <string name="app_name">Plain Location</string>
+    <string name="in_activity">Location in an activity</string>
+    <string name="in_fragment">Location in a fragment</string>
+    <string name="in_service">Location in a service</string>
+    <string name="location_rationale">Allow location access to show your coordinates.</string>
+    <string name="enable_gps">Turn on GPS to find your location?</string>
+</resources>

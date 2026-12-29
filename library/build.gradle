@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.library'
+    id 'com.vanniktech.maven.publish'
+}
+
+def licenseDir = layout.buildDirectory.dir('generated/licenseResources')
+def licenseResources = tasks.register('licenseResources', Sync) {
+    from(rootDir) {
+        include 'LICENSE', 'NOTICE'
+        into 'META-INF/plain-location'
+    }
+    into licenseDir
+}
+
+android {
+    sourceSets.main.resources.srcDir(licenseDir.get().asFile)
+    namespace = 'io.github.theofiloschamalis.plainlocation'
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 14
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn licenseResources
+}
+
+dependencies {
+    // Keep API 14 support. Newer releases raise the minimum Android version.
+    api 'androidx.appcompat:appcompat:1.6.1'
+    api 'com.google.android.gms:play-services-location:21.0.1'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    if (providers.gradleProperty('signingInMemoryKey').isPresent()) {
+        signAllPublications()
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootDir) {
+        include 'LICENSE', 'NOTICE'
+        into 'META-INF/plain-location'
+    }
+}
