@@ -12,19 +12,6 @@ Use JDK 21 and the SDK packages listed in the [README](README.md). Run these com
 
 Inspect the AAR, POM, Gradle module metadata, sources and Javadoc in the version directory under `~/.m2/repository/io/github/theofilos-chamalis/plain-location/`. Test the coordinates in a separate Android app. The CI workflow only builds and verifies the local publication.
 
-## Independent GitHub repository
-
-For the first release, create an empty public GitHub repository named `Theofilos-Chamalis/PlainLocation`. Use the new repository option and leave the README and license initialization unchecked. In this checkout, confirm that `main` contains only Plain Location history. The downloaded project remains on a separate local branch.
-
-```sh
-git log --oneline main
-git remote -v
-git remote add origin https://github.com/Theofilos-Chamalis/PlainLocation.git
-git push -u origin main
-```
-
-Push only the selected branch and the individual release tag. The original checkout also contains historical tags. Wait for Android CI to pass.
-
 ## Maven Central
 
 1. Confirm ownership of `io.github.theofilos-chamalis` in the [Central Portal](https://central.sonatype.org/register/namespace/). If the assigned namespace differs, update the group and installation examples before building.
