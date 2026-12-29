@@ -8,6 +8,9 @@ import io.github.theofiloschamalis.plainlocation.helper.logging.Logger;
 
 public final class LogUtils {
 
+    // Class names are useless as tags once R8 has renamed or inlined them.
+    private static final String TAG = "PlainLocation";
+
     private static boolean isEnabled = false;
 
     private static Logger activeLogger = new DefaultLogger();
@@ -25,30 +28,22 @@ public final class LogUtils {
     }
 
     public static void logD(String message) {
-        if (isEnabled) activeLogger.logD(getClassName(), message);
+        if (isEnabled) activeLogger.logD(TAG, message);
     }
 
     public static void logE(String message) {
-        if (isEnabled) activeLogger.logE(getClassName(), message);
+        if (isEnabled) activeLogger.logE(TAG, message);
     }
 
     public static void logI(String message) {
-        if (isEnabled) activeLogger.logI(getClassName(), message);
+        if (isEnabled) activeLogger.logI(TAG, message);
     }
 
     public static void logV(String message) {
-        if (isEnabled) activeLogger.logV(getClassName(), message);
+        if (isEnabled) activeLogger.logV(TAG, message);
     }
 
     public static void logW(String message) {
-        if (isEnabled) activeLogger.logW(getClassName(), message);
-    }
-
-    private static String getClassName() {
-        StackTraceElement[] trace = Thread.currentThread().getStackTrace();
-        StackTraceElement relevantTrace = trace[4];
-        String className = relevantTrace.getClassName();
-        int lastIndex = className.lastIndexOf('.');
-        return className.substring(lastIndex + 1);
+        if (isEnabled) activeLogger.logW(TAG, message);
     }
 }

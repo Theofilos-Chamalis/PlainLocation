@@ -125,7 +125,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
     public void onLocationChanged(@NonNull Location location) {
         if (state == RequestState.FINISHED) return;
 
-        setWaiting(false);
+        endWaiting();
         if (!getConfiguration().keepTracking()) {
             // Already queued callbacks can still arrive after removeLocationUpdates().
             state = RequestState.FINISHED;
@@ -284,7 +284,7 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
 
     void failed(@FailType int type) {
         state = RequestState.FINISHED;
-        setWaiting(false);
+        endWaiting();
         if (type != FailType.PERMISSION_DENIED && getConfiguration().googlePlayServicesConfiguration().fallbackToDefault()
               && fallbackListener != null) {
             fallbackListener.onFallback();
@@ -292,6 +292,13 @@ public class GooglePlayServicesLocationProvider extends LocationProvider impleme
             if (getListener() != null) {
                 getListener().onLocationFailed(type);
             }
+        }
+    }
+
+    private void endWaiting() {
+        if (isWaiting()) {
+            setWaiting(false);
+            if (fallbackListener != null) fallbackListener.onWaitingEnded();
         }
     }
 

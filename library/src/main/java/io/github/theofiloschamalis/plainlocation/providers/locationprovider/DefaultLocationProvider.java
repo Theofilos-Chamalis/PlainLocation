@@ -43,29 +43,33 @@ public class DefaultLocationProvider extends LocationProvider
         setWaiting(false);
         if (isDialogShowing()) gpsDialog.dismiss();
         gpsDialog = null;
-        getSourceProvider().getUpdateRequest().release();
-        getSourceProvider().getProviderSwitchTask().stop();
+        if (defaultLocationSource != null) {
+            defaultLocationSource.getUpdateRequest().release();
+            defaultLocationSource.getProviderSwitchTask().stop();
+        }
     }
 
     @Override
     public void onPause() {
         super.onPause();
 
-        getSourceProvider().getUpdateRequest().release();
-        getSourceProvider().getProviderSwitchTask().pause();
+        if (defaultLocationSource != null) {
+            defaultLocationSource.getUpdateRequest().release();
+            defaultLocationSource.getProviderSwitchTask().pause();
+        }
     }
 
     @Override
     public void onResume() {
         super.onResume();
 
-        if (stopped) return;
+        if (stopped || defaultLocationSource == null) return;
 
         if (isWaiting() || getConfiguration().keepTracking()) {
             try {
                 getSourceProvider().getUpdateRequest().run();
             } catch (SecurityException denied) {
-                onPermissionLost();
+                onLocationFailed(FailType.PERMISSION_DENIED);
                 return;
             }
         }
@@ -152,7 +156,7 @@ public class DefaultLocationProvider extends LocationProvider
         try {
             locationIsAlreadyAvailable = checkForLastKnowLocation();
         } catch (SecurityException denied) {
-            onPermissionLost();
+            onLocationFailed(FailType.PERMISSION_DENIED);
             return;
         }
         if (stopped) return; // The listener may cancel or destroy when it receives the last known location.
@@ -207,13 +211,8 @@ public class DefaultLocationProvider extends LocationProvider
         try {
             getSourceProvider().getUpdateRequest().run(provider, timeInterval, distanceInterval);
         } catch (SecurityException denied) {
-            onPermissionLost();
+            onLocationFailed(FailType.PERMISSION_DENIED);
         }
-    }
-
-    private void onPermissionLost() {
-        cancel();
-        onLocationFailed(FailType.PERMISSION_DENIED);
     }
 
     long getWaitPeriod() {
@@ -238,7 +237,7 @@ public class DefaultLocationProvider extends LocationProvider
     }
 
     void onLocationFailed(@FailType int type) {
-        setWaiting(false);
+        cancel(); // A failed request must not restart when the host resumes.
         if (getListener() != null) {
             getListener().onLocationFailed(type);
         }
@@ -267,21 +266,21 @@ public class DefaultLocationProvider extends LocationProvider
     @Deprecated
     @Override
     public void onStatusChanged(String provider, int status, Bundle extras) {
-        if (getListener() != null) {
+        if (!stopped && getListener() != null) {
             getListener().onStatusChanged(provider, status, extras);
         }
     }
 
     @Override
     public void onProviderEnabled(String provider) {
-        if (getListener() != null) {
+        if (!stopped && getListener() != null) {
             getListener().onProviderEnabled(provider);
         }
     }
 
     @Override
     public void onProviderDisabled(String provider) {
-        if (getListener() != null) {
+        if (!stopped && getListener() != null) {
             getListener().onProviderDisabled(provider);
         }
     }
@@ -289,10 +288,9 @@ public class DefaultLocationProvider extends LocationProvider
     @Override
     public void runScheduledTask(@NonNull String taskId) {
         if (taskId.equals(DefaultLocationSource.PROVIDER_SWITCH_TASK)) {
-            getSourceProvider().getUpdateRequest().release();
-
             if (LocationManager.GPS_PROVIDER.equals(provider)) {
                 LogUtils.logI("We waited enough for GPS, switching to Network provider...");
+                getSourceProvider().getUpdateRequest().release();
                 getLocationByNetwork();
             } else {
                 LogUtils.logI("Network Provider is not provide location in required period, calling fail...");

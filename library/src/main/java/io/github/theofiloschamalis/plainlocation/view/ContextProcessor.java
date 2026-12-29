@@ -2,7 +2,6 @@
 package io.github.theofiloschamalis.plainlocation.view;
 
 import android.app.Activity;
-import android.app.Application;
 import android.content.Context;
 
 import androidx.annotation.Nullable;
@@ -12,16 +11,18 @@ import java.lang.ref.WeakReference;
 
 public class ContextProcessor {
 
-    private Context applicationContext;
+    private final Context applicationContext;
     private WeakReference<Activity> weakActivity;
     private WeakReference<Fragment> weakFragment;
 
     public ContextProcessor(Context context) {
-        if (!(context instanceof Application)) {
-            throw new IllegalArgumentException("ContextProcessor can only be initialized with Application!");
+        if (context == null) {
+            throw new IllegalArgumentException("ContextProcessor needs a context.");
         }
 
-        applicationContext = context;
+        // It is null only while the application itself is still being created.
+        Context application = context.getApplicationContext();
+        applicationContext = application != null ? application : context;
         weakActivity = new WeakReference<>(null);
         weakFragment = new WeakReference<>(null);
     }

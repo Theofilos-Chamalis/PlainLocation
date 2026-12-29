@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -543,4 +544,39 @@ public class DefaultLocationProviderTest {
         when(defaultLocationSource.isProviderEnabled(anyString())).thenReturn(false);
     }
 
+    @Test
+    public void onResumeShouldNotRestartAFailedRequest() {
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        defaultLocationProvider.setCurrentProvider(NETWORK_PROVIDER);
+        defaultLocationProvider.runScheduledTask(DefaultLocationSource.PROVIDER_SWITCH_TASK);
+        verify(locationListener).onLocationFailed(FailType.TIMEOUT);
+
+        defaultLocationProvider.onPause();
+        defaultLocationProvider.onResume();
+
+        verify(updateRequest, never()).run();
+    }
+
+    @Test
+    public void providerCallbacksAfterCancelShouldBeIgnored() {
+        defaultLocationProvider.cancel();
+
+        defaultLocationProvider.onStatusChanged(GPS_PROVIDER, 1, null);
+        defaultLocationProvider.onProviderEnabled(GPS_PROVIDER);
+        defaultLocationProvider.onProviderDisabled(GPS_PROVIDER);
+
+        verifyNoInteractions(locationListener);
+    }
+
+    @Test
+    public void lifecycleBeforeGetShouldNotTouchTheSystem() {
+        DefaultLocationProvider unused = new DefaultLocationProvider();
+        unused.configure(contextProcessor, locationConfiguration, locationListener);
+
+        unused.onResume();
+        unused.onPause();
+        unused.onDestroy();
+
+        verifyNoInteractions(context);
+    }
 }

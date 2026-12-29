@@ -27,7 +27,9 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
             activeProvider.onPause();
         }
 
-        getSourceProvider().gpServicesSwitchTask().pause();
+        if (dispatcherLocationSource != null) {
+            dispatcherLocationSource.gpServicesSwitchTask().pause();
+        }
     }
 
     @Override
@@ -38,7 +40,9 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
             activeProvider.onResume();
         }
 
-        getSourceProvider().gpServicesSwitchTask().resume();
+        if (dispatcherLocationSource != null) {
+            dispatcherLocationSource.gpServicesSwitchTask().resume();
+        }
     }
 
     @Override
@@ -49,8 +53,7 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
             activeProvider.onDestroy();
         }
 
-        getSourceProvider().gpServicesSwitchTask().stop();
-
+        stopSwitchTask();
         dismissGpServicesDialog();
     }
 
@@ -60,7 +63,7 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
             activeProvider.cancel();
         }
 
-        getSourceProvider().gpServicesSwitchTask().stop();
+        stopSwitchTask();
         dismissGpServicesDialog();
     }
 
@@ -92,8 +95,12 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == RequestCode.GOOGLE_PLAY_SERVICES) {
-            // Check whether do we have gpServices now or still not!
-            checkGooglePlayServicesAvailability(false);
+            // The dialog is gone when the request was cancelled or destroyed, or when the result is not ours.
+            if (gpServicesDialog != null) {
+                gpServicesDialog = null;
+                // Check whether do we have gpServices now or still not!
+                checkGooglePlayServicesAvailability(false);
+            }
         } else {
             if (activeProvider != null) {
                 activeProvider.onActivityResult(requestCode, resultCode, data);
@@ -120,6 +127,17 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
         // This is called from GooglePlayServicesLocationProvider when it fails to before its scheduled time
         cancel();
         continueWithDefaultProviders();
+    }
+
+    @Override
+    public void onWaitingEnded() {
+        stopSwitchTask();
+    }
+
+    private void stopSwitchTask() {
+        if (dispatcherLocationSource != null) {
+            dispatcherLocationSource.gpServicesSwitchTask().stop();
+        }
     }
 
     void checkGooglePlayServicesAvailability(boolean askForGooglePlayServices) {
@@ -234,6 +252,10 @@ public class DispatcherLocationProvider extends LocationProvider implements Cont
     }
 
     void setLocationProvider(LocationProvider provider) {
+        // A pending Play services call can outlive the previous provider, so make it release the listener now.
+        if (activeProvider != null) {
+            activeProvider.onDestroy();
+        }
         this.activeProvider = provider;
         activeProvider.configure(this);
     }

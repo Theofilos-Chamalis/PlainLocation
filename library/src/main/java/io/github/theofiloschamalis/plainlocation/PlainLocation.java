@@ -178,6 +178,10 @@ public class PlainLocation implements PermissionListener {
      */
     public void onDestroy() {
         activeProvider.onDestroy();
+        // A configuration can be shared, so another instance may already be using this permission provider.
+        if (permissionProvider.getPermissionListener() == this) {
+            permissionProvider.onDestroy();
+        }
     }
 
     /**
@@ -205,7 +209,7 @@ public class PlainLocation implements PermissionListener {
      * To determine whether the manager is currently displaying any dialog or not
      */
     public boolean isAnyDialogShowing() {
-        return activeProvider.isDialogShowing();
+        return activeProvider.isDialogShowing() || permissionProvider.isDialogShowing();
     }
 
     /**

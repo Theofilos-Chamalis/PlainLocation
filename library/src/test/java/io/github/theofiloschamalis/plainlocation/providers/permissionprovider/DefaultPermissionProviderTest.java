@@ -1,6 +1,8 @@
 // Modified for Plain Location by Theofilos Chamalis. See NOTICE and LICENSE.
 package io.github.theofiloschamalis.plainlocation.providers.permissionprovider;
 
+import android.app.Dialog;
+import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -213,4 +217,31 @@ public class DefaultPermissionProviderTest {
               .requestPermissions(eq(activity), eq(REQUIRED_PERMISSIONS), eq(RequestCode.RUNTIME_PERMISSION));
     }
 
+    @Test
+    public void approximateLocationShouldCountAsGranted() {
+        String[] permissions = {Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION};
+        defaultPermissionProvider = new DefaultPermissionProvider(permissions, null);
+        defaultPermissionProvider.setPermissionListener(permissionListener);
+
+        defaultPermissionProvider.onRequestPermissionsResult(RequestCode.RUNTIME_PERMISSION,
+              permissions, new int[] {GRANTED, DENIED});
+
+        verify(permissionListener).onPermissionsGranted();
+        verify(permissionListener, never()).onPermissionsDenied();
+    }
+
+    @Test
+    public void onDestroyShouldDismissTheRationaleDialog() {
+        when(contextProcessor.getActivity()).thenReturn(activity);
+        when(permissionCompatSource.shouldShowRequestPermissionRationale(eq(activity), any())).thenReturn(true);
+        Dialog dialog = mockDialogProvider.getDialog(activity);
+        defaultPermissionProvider.requestPermissions();
+        when(dialog.isShowing()).thenReturn(true);
+        assertThat(defaultPermissionProvider.isDialogShowing()).isTrue();
+
+        defaultPermissionProvider.onDestroy();
+
+        verify(dialog).dismiss();
+        assertThat(defaultPermissionProvider.isDialogShowing()).isFalse();
+    }
 }

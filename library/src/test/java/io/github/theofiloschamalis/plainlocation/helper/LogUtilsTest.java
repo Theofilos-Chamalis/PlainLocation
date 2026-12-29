@@ -49,11 +49,11 @@ public class LogUtilsTest {
         LogUtils.logV("Vmessage");
         LogUtils.logW("Wmessage");
 
-        verify(mockLogger, times(1)).logD(anyString(), eq("Dmessage"));
-        verify(mockLogger, times(1)).logE(anyString(), eq("Emessage"));
-        verify(mockLogger, times(1)).logI(anyString(), eq("Imessage"));
-        verify(mockLogger, times(1)).logV(anyString(), eq("Vmessage"));
-        verify(mockLogger, times(1)).logW(anyString(), eq("Wmessage"));
+        verify(mockLogger, times(1)).logD(eq("PlainLocation"), eq("Dmessage"));
+        verify(mockLogger, times(1)).logE(eq("PlainLocation"), eq("Emessage"));
+        verify(mockLogger, times(1)).logI(eq("PlainLocation"), eq("Imessage"));
+        verify(mockLogger, times(1)).logV(eq("PlainLocation"), eq("Vmessage"));
+        verify(mockLogger, times(1)).logW(eq("PlainLocation"), eq("Wmessage"));
     }
 
     @Test

@@ -19,6 +19,7 @@ import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import static org.mockito.Mockito.never;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
@@ -230,4 +231,21 @@ public class PlainLocationTest {
               .build();
     }
 
+    @Test public void whenOnDestroyShouldReleaseOnlyItsOwnPermissionProvider() {
+        PlainLocation first = buildPlainLocation();
+        PlainLocation second = buildPlainLocation();
+        when(permissionProvider.getPermissionListener()).thenReturn(second);
+
+        first.onDestroy();
+        verify(permissionProvider, never()).onDestroy();
+
+        second.onDestroy();
+        verify(permissionProvider).onDestroy();
+    }
+
+    @Test public void isAnyDialogShowingShouldIncludeThePermissionRationale() {
+        when(permissionProvider.isDialogShowing()).thenReturn(true);
+
+        assertThat(buildPlainLocation().isAnyDialogShowing()).isTrue();
+    }
 }

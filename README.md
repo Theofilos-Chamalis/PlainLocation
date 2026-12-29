@@ -31,7 +31,7 @@ Add the dependency to your app module's `build.gradle`.
 
 ```groovy
 dependencies {
-    implementation 'io.github.theofilos-chamalis:plain-location:1.0.1'
+    implementation 'io.github.theofilos-chamalis:plain-location:1.0.2'
 }
 ```
 
@@ -43,7 +43,7 @@ Plain Location explicitly requests a five-minute interval and a one-minute minim
 
 ## Request a location
 
-The library manifest declares coarse location. The default configuration requests both coarse and fine permissions and reports `FailType.PERMISSION_DENIED` if either is denied. For that configuration, declare both in the host manifest.
+The library manifest declares coarse location. The default configuration requests both coarse and fine permissions, so declare both in the host manifest. Either one is enough to continue, because people can choose to share only their approximate location on Android 12 and later. `FailType.PERMISSION_DENIED` is reported when neither is granted. If your app needs a precise position, check `ACCESS_FINE_LOCATION` yourself or the accuracy of each location.
 
 ```xml
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -95,6 +95,7 @@ public class CoordinatesActivity extends LocationBaseActivity {
 - To use your own activity base class, construct [PlainLocation](library/src/main/java/io/github/theofiloschamalis/plainlocation/PlainLocation.java) with its builder and forward callbacks as in [LocationBaseActivity](library/src/main/java/io/github/theofiloschamalis/plainlocation/base/LocationBaseActivity.java). Call `get()` to start and `cancel()` to stop. Always forward `onDestroy()`, because Plain Location holds your listener until then.
 - A `LocationBaseService` keeps one `PlainLocation` for its whole lifetime, however many times it is started. Calling `getLocation()` again replaces the active request.
 - Apps that use R8 need no extra keep rules.
+- Create and use `PlainLocation` on the main thread, or on a thread with a `Looper`.
 - Logging is off by default. Call `PlainLocation.enableLog(true)` during development only.
 
 ## License and releases

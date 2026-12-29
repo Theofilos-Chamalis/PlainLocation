@@ -1,6 +1,7 @@
 // Modified for Plain Location by Theofilos Chamalis. See NOTICE and LICENSE.
 package io.github.theofiloschamalis.plainlocation.providers.permissionprovider;
 
+import android.app.Dialog;
 import android.content.pm.PackageManager;
 
 import androidx.annotation.NonNull;
@@ -11,9 +12,13 @@ import io.github.theofiloschamalis.plainlocation.helper.LogUtils;
 import io.github.theofiloschamalis.plainlocation.listener.DialogListener;
 import io.github.theofiloschamalis.plainlocation.providers.dialogprovider.DialogProvider;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class DefaultPermissionProvider extends PermissionProvider implements DialogListener {
 
     private PermissionCompatSource permissionCompatSource;
+    private Dialog rationaleDialog;
 
     public DefaultPermissionProvider(String[] requiredPermissions, @Nullable DialogProvider dialogProvider) {
         super(requiredPermissions, dialogProvider);
@@ -28,8 +33,10 @@ public class DefaultPermissionProvider extends PermissionProvider implements Dia
         }
 
         if (shouldShowRequestPermissionRationale()) {
+            dismissRationaleDialog();
             getDialogProvider().setDialogListener(this);
-            getDialogProvider().getDialog(getActivity()).show();
+            rationaleDialog = getDialogProvider().getDialog(getActivity());
+            rationaleDialog.show();
         } else {
             executePermissionsRequest();
         }
@@ -40,18 +47,15 @@ public class DefaultPermissionProvider extends PermissionProvider implements Dia
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, @NonNull int[] grantResults) {
         if (requestCode == RequestCode.RUNTIME_PERMISSION) {
-
+            List<String> granted = new ArrayList<>();
             // A cancelled request can return empty arrays.
-            boolean isDenied = permissions == null || permissions.length != getRequiredPermissions().length
-                  || grantResults.length != permissions.length;
-            for (int result : grantResults) {
-                if (result != PackageManager.PERMISSION_GRANTED) {
-                    isDenied = true;
-                    break;
+            if (permissions != null && permissions.length == grantResults.length) {
+                for (int i = 0; i < permissions.length; i++) {
+                    if (grantResults[i] == PackageManager.PERMISSION_GRANTED) granted.add(permissions[i]);
                 }
             }
 
-            if (isDenied) {
+            if (!isSufficient(granted)) {
                 LogUtils.logI("User denied some of required permissions, task will be aborted!");
                 if (getPermissionListener() != null) getPermissionListener().onPermissionsDenied();
             } else {
@@ -59,6 +63,22 @@ public class DefaultPermissionProvider extends PermissionProvider implements Dia
                 if (getPermissionListener() != null) getPermissionListener().onPermissionsGranted();
             }
         }
+    }
+
+    @Override
+    public boolean isDialogShowing() {
+        return rationaleDialog != null && rationaleDialog.isShowing();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        dismissRationaleDialog();
+    }
+
+    private void dismissRationaleDialog() {
+        if (isDialogShowing()) rationaleDialog.dismiss();
+        rationaleDialog = null;
     }
 
     @Override
@@ -78,7 +98,8 @@ public class DefaultPermissionProvider extends PermissionProvider implements Dia
             shouldShowRationale = shouldShowRationale || checkRationaleForPermission(permission);
         }
 
-        LogUtils.logI("Should show rationale dialog for required permissions: " + shouldShowRationale);
+        LogUtils.logI(shouldShowRationale
+              ? "Required permissions need a rationale." : "Required permissions need no rationale.");
 
         return shouldShowRationale && getActivity() != null && getDialogProvider() != null;
     }

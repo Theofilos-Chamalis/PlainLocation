@@ -6,6 +6,7 @@ import android.content.Context;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.SystemClock;
 
 import androidx.annotation.RequiresPermission;
 
@@ -13,6 +14,7 @@ import io.github.theofiloschamalis.plainlocation.helper.UpdateRequest;
 import io.github.theofiloschamalis.plainlocation.helper.continuoustask.ContinuousTask;
 import io.github.theofiloschamalis.plainlocation.helper.continuoustask.ContinuousTask.ContinuousTaskRunner;
 
+import java.util.concurrent.TimeUnit;
 
 class DefaultLocationSource {
 
@@ -49,12 +51,15 @@ class DefaultLocationSource {
     }
 
     boolean isLocationSufficient(Location location, long acceptableTimePeriod, float acceptableAccuracy) {
-        if (location == null) return false;
+        if (location == null || !location.hasAccuracy()) return false;
 
-        float givenAccuracy = location.getAccuracy();
-        long givenTime = location.getTime();
-        long minAcceptableTime = System.currentTimeMillis() - acceptableTimePeriod;
+        // The wall clock can be wrong or change, so compare time since boot.
+        long age = TimeUnit.NANOSECONDS.toMillis(getElapsedRealtimeNanos() - location.getElapsedRealtimeNanos());
+        return age <= acceptableTimePeriod && location.getAccuracy() <= acceptableAccuracy;
+    }
 
-        return minAcceptableTime <= givenTime && acceptableAccuracy >= givenAccuracy;
+    // For test purposes
+    long getElapsedRealtimeNanos() {
+        return SystemClock.elapsedRealtimeNanos();
     }
 }

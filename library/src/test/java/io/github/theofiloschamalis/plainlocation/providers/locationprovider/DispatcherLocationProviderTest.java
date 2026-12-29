@@ -25,6 +25,8 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -210,6 +212,9 @@ public class DispatcherLocationProviderTest {
 
     @Test
     public void onActivityResultShouldCallCheckGooglePlayServicesAvailabilityWithFalseWhenRequestCodeMatches() {
+        when(dispatcherLocationSource.getGoogleApiErrorDialog(any(), anyInt(), anyInt(), any())).thenReturn(dialog);
+        dispatcherLocationProvider.resolveGooglePlayServices(RESOLVABLE_ERROR);
+
         when(dispatcherLocationSource.isGoogleApiAvailable(context)).thenReturn(RESOLVABLE_ERROR);
 
         dispatcherLocationProvider.onActivityResult(RequestCode.GOOGLE_PLAY_SERVICES, -1, null);
@@ -442,5 +447,31 @@ public class DispatcherLocationProviderTest {
         verify(dialog).show();
     }
 
+    @Test
+    public void replacingTheProviderShouldDestroyThePreviousOne() {
+        dispatcherLocationProvider.setLocationProvider(googlePlayServicesLocationProvider);
 
+        dispatcherLocationProvider.setLocationProvider(defaultLocationProvider);
+
+        verify(googlePlayServicesLocationProvider).onDestroy();
+        verify(defaultLocationProvider, never()).onDestroy();
+    }
+
+    @Test
+    public void playServicesResultShouldBeIgnoredAfterCancel() {
+        when(dispatcherLocationSource.getGoogleApiErrorDialog(any(), anyInt(), anyInt(), any())).thenReturn(dialog);
+        dispatcherLocationProvider.resolveGooglePlayServices(RESOLVABLE_ERROR);
+        dispatcherLocationProvider.cancel();
+
+        dispatcherLocationProvider.onActivityResult(RequestCode.GOOGLE_PLAY_SERVICES, -1, null);
+
+        verify(dispatcherLocationProvider, never()).checkGooglePlayServicesAvailability(false);
+    }
+
+    @Test
+    public void timeoutShouldStopOnceTheProviderHasAResult() {
+        dispatcherLocationProvider.onWaitingEnded();
+
+        verify(continuousTask).stop();
+    }
 }

@@ -1,6 +1,7 @@
 // Modified for Plain Location by Theofilos Chamalis. See NOTICE and LICENSE.
 package io.github.theofiloschamalis.plainlocation.providers.locationprovider;
 
+import org.mockito.InOrder;
 import android.app.Activity;
 import android.content.Context;
 import android.content.IntentSender.SendIntentException;
@@ -32,6 +33,7 @@ import org.mockito.MockitoAnnotations;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.Mockito.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -716,5 +718,19 @@ public class GooglePlayServicesLocationProviderTest {
         } else {
             return new ApiException(status);
         }
+    }
+
+    @Test
+    public void firstLocationShouldEndWaitingOnceBeforeNotifyingTheListener() {
+        when(locationConfiguration.keepTracking()).thenReturn(true);
+        googlePlayServicesLocationProvider.setWaiting(true);
+
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+        googlePlayServicesLocationProvider.onLocationChanged(location);
+
+        InOrder order = inOrder(fallbackListener, locationListener);
+        order.verify(fallbackListener).onWaitingEnded();
+        order.verify(locationListener, times(2)).onLocationChanged(location);
+        order.verifyNoMoreInteractions();
     }
 }

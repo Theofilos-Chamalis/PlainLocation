@@ -20,7 +20,6 @@ import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.LocationSettingsResponse;
-import com.google.android.gms.location.SettingsClient;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
@@ -29,7 +28,7 @@ import io.github.theofiloschamalis.plainlocation.constants.RequestCode;
 class GooglePlayServicesLocationSource extends LocationCallback {
 
     private final FusedLocationProviderClient fusedLocationProviderClient;
-    private final SettingsClient settingsClient;
+    private final Context context;
     private final LocationRequest locationRequest;
     private final SourceListener sourceListener;
     private boolean requested;
@@ -43,12 +42,12 @@ class GooglePlayServicesLocationSource extends LocationCallback {
     GooglePlayServicesLocationSource(Context context, LocationRequest locationRequest, SourceListener sourceListener) {
         this.sourceListener = sourceListener;
         this.locationRequest = locationRequest;
-        this.settingsClient = LocationServices.getSettingsClient(context);
+        this.context = context;
         this.fusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(context);
     }
 
     void checkLocationSettings() {
-        settingsClient
+        LocationServices.getSettingsClient(context)
                 .checkLocationSettings(
                         new LocationSettingsRequest.Builder()
                                 .addLocationRequest(locationRequest)

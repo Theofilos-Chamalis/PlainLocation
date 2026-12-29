@@ -18,7 +18,8 @@ public class GooglePlayServicesConfiguration {
     private final long googlePlayServicesWaitPeriod;
 
     private GooglePlayServicesConfiguration(Builder builder) {
-        this.locationRequest = builder.locationRequest;
+        this.locationRequest = builder.locationRequest != null
+              ? builder.locationRequest : Defaults.createDefaultLocationRequest();
         this.fallbackToDefault = builder.fallbackToDefault;
         this.askForGooglePlayServices = builder.askForGooglePlayServices;
         this.askForSettingsApi = builder.askForSettingsApi;
@@ -71,7 +72,7 @@ public class GooglePlayServicesConfiguration {
 
     public static class Builder {
 
-        private LocationRequest locationRequest = Defaults.createDefaultLocationRequest();
+        private LocationRequest locationRequest;
         private boolean fallbackToDefault = Defaults.FALLBACK_TO_DEFAULT;
         private boolean askForGooglePlayServices = Defaults.ASK_FOR_GP_SERVICES;
         private boolean askForSettingsApi = Defaults.ASK_FOR_SETTINGS_API;
