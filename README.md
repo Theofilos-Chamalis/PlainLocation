@@ -31,7 +31,7 @@ Add the dependency to your app module's `build.gradle`.
 
 ```groovy
 dependencies {
-    implementation 'io.github.theofilos-chamalis:plain-location:1.0.0'
+    implementation 'io.github.theofilos-chamalis:plain-location:1.0.1'
 }
 ```
 
@@ -92,7 +92,9 @@ public class CoordinatesActivity extends LocationBaseActivity {
 - For approximate location, use `PermissionConfiguration.Builder.requiredPermissions` with only `Manifest.permission.ACCESS_COARSE_LOCATION` and choose providers that support it.
 - For continuous updates, set `keepTracking(true)` on a `LocationConfiguration.Builder`. For a single request without dialogs, use `Configurations.silentConfiguration(false)` after the app has permission.
 - For a fragment, forward activity results as in [SampleFragmentActivity](app/src/main/java/io/github/theofiloschamalis/plainlocation/sample/fragment/SampleFragmentActivity.java).
-- To use your own activity base class, construct [PlainLocation](library/src/main/java/io/github/theofiloschamalis/plainlocation/PlainLocation.java) with its builder and forward callbacks as in [LocationBaseActivity](library/src/main/java/io/github/theofiloschamalis/plainlocation/base/LocationBaseActivity.java). Call `get()` to start and `cancel()` to stop.
+- To use your own activity base class, construct [PlainLocation](library/src/main/java/io/github/theofiloschamalis/plainlocation/PlainLocation.java) with its builder and forward callbacks as in [LocationBaseActivity](library/src/main/java/io/github/theofiloschamalis/plainlocation/base/LocationBaseActivity.java). Call `get()` to start and `cancel()` to stop. Always forward `onDestroy()`, because Plain Location holds your listener until then.
+- A `LocationBaseService` keeps one `PlainLocation` for its whole lifetime, however many times it is started. Calling `getLocation()` again replaces the active request.
+- Apps that use R8 need no extra keep rules.
 - Logging is off by default. Call `PlainLocation.enableLog(true)` during development only.
 
 ## License and releases
