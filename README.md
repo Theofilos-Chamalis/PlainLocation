@@ -2,7 +2,7 @@
 
 Plain Location is a Java library for Android 6.0 (API 23) and above. It handles runtime permission requests, checks device location settings and can fall back from Google Play services to Android's GPS and network providers.
 
-Created and maintained by [Theofilos Chamalis](https://github.com/Theofilos-Chamalis). Plain Location is based on [LocationManager 2.4.1](https://github.com/yayaa/LocationManager/tree/2.4.1) by Yahya Bayramoglu and contributors.
+Created and maintained by [Theofilos Chamalis](https://github.com/Theofilos-Chamalis).
 
 ## Try it locally
 
@@ -97,10 +97,6 @@ public class CoordinatesActivity extends LocationBaseActivity {
 - For a fragment, forward activity results as in [SampleFragmentActivity](app/src/main/java/io/github/theofiloschamalis/plainlocation/sample/fragment/SampleFragmentActivity.java).
 - To use your own activity base class, construct [PlainLocation](library/src/main/java/io/github/theofiloschamalis/plainlocation/PlainLocation.java) with its builder and forward callbacks as in [LocationBaseActivity](library/src/main/java/io/github/theofiloschamalis/plainlocation/base/LocationBaseActivity.java). Call `get()` to start and `cancel()` to stop.
 - Logging is off by default. Call `PlainLocation.enableLog(true)` during development only.
-
-## Migrating from LocationManager
-
-Replace the dependency and change imports from `com.yayandroid.locationmanager` to `io.github.theofiloschamalis.plainlocation`. The library's entry point is now `PlainLocation` and the protected accessor is `getPlainLocation()`. Keep references to Android's own `android.location.LocationManager` unchanged.
 
 ## License and releases
 

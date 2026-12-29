@@ -1,9 +1,7 @@
 Plain Location
-Modifications copyright 2026 Theofilos Chamalis
+Copyright 2026 Theofilos Chamalis
 
-Based on LocationManager 2.4.1 by Yahya Bayramoglu and contributors.
-Copyright 2016 yayandroid
-https://github.com/yayaa/LocationManager/tree/2.4.1
+Portions copyright 2016 yayandroid (https://github.com/yayaa/LocationManager/tree/2.4.1)
 
 Plain Location changes the Java packages, public entry point, sample
 application, permission handling, Android build, tests, documentation
