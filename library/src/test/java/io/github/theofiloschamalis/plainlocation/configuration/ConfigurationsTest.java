@@ -5,7 +5,7 @@ import io.github.theofiloschamalis.plainlocation.providers.dialogprovider.Simple
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.DefaultPermissionProvider;
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.StubPermissionProvider;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

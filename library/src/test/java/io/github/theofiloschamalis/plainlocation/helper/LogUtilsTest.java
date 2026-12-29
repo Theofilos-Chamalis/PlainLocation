@@ -3,8 +3,8 @@ package io.github.theofiloschamalis.plainlocation.helper;
 
 import io.github.theofiloschamalis.plainlocation.helper.logging.Logger;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -20,7 +20,7 @@ public class LogUtilsTest {
     @Mock
     private Logger mockLogger;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         LogUtils.setLogger(mockLogger);

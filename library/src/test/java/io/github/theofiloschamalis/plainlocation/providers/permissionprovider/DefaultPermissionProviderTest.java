@@ -11,10 +11,8 @@ import io.github.theofiloschamalis.plainlocation.listener.PermissionListener;
 import io.github.theofiloschamalis.plainlocation.fakes.MockDialogProvider;
 import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -32,8 +30,6 @@ public class DefaultPermissionProviderTest {
     private static final int GRANTED = PackageManager.PERMISSION_GRANTED;
     private static final int DENIED = PackageManager.PERMISSION_DENIED;
 
-    @Rule public ExpectedException expectedException = ExpectedException.none();
-
     @Mock Fragment fragment;
     @Mock Activity activity;
     @Mock ContextProcessor contextProcessor;
@@ -43,7 +39,7 @@ public class DefaultPermissionProviderTest {
     private DefaultPermissionProvider defaultPermissionProvider;
     private MockDialogProvider mockDialogProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 

@@ -1,12 +1,12 @@
 # Plain Location
 
-Plain Location is a Java library for Android API 14 and above. It handles runtime permission requests, checks device location settings and can fall back from Google Play services to Android's GPS and network providers.
+Plain Location is a Java library for Android 6.0 (API 23) and above. It handles runtime permission requests, checks device location settings and can fall back from Google Play services to Android's GPS and network providers.
 
 Created and maintained by [Theofilos Chamalis](https://github.com/Theofilos-Chamalis). Plain Location is based on [LocationManager 2.4.1](https://github.com/yayaa/LocationManager/tree/2.4.1) by Yahya Bayramoglu and contributors.
 
 ## Try it locally
 
-Use JDK 21, the Android SDK platform for API 37 and Android SDK Build Tools 36.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in `local.properties`.
+Use JDK 21, the Android SDK platform for API 37 and Android SDK Build Tools 37.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in `local.properties`.
 
 ```sh
 ./gradlew check :app:assembleDebug :library:publishToMavenLocal
@@ -37,6 +37,12 @@ dependencies {
 ```
 
 After the public release, remove the local repository to resolve the same coordinates from Maven Central. The Android archive uses Maven packaging `aar`.
+
+## Compatibility
+
+AppCompat 1.8.0 and Google Play services Location 21.4.0 both require API 23. Apps targeting older devices must raise their minimum SDK to use this build. The Java package and public method signatures are unchanged from the earlier local build.
+
+Plain Location explicitly requests a five-minute interval and a one-minute minimum interval by default. When passing a custom `LocationRequest`, set the minimum interval explicitly if timing matters. [Play services Location 21.4.0](https://developers.google.com/android/guides/releases#june_25_2026) now uses half the requested interval as the implicit minimum.
 
 ## Request a location
 

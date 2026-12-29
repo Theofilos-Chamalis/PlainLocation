@@ -5,10 +5,11 @@ plugins {
 android {
     namespace = 'io.github.theofiloschamalis.plainlocation.sample'
     compileSdk = 37
+    buildToolsVersion = '37.0.0'
 
     defaultConfig {
         applicationId = 'io.github.theofiloschamalis.plainlocation.sample'
-        minSdk = 14
+        minSdk = 23
         targetSdk = 37
         versionCode = 1
         versionName = VERSION_NAME

@@ -5,19 +5,15 @@ import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.Priority;
 import io.github.theofiloschamalis.plainlocation.configuration.GooglePlayServicesConfiguration.Builder;
 
-import org.hamcrest.CoreMatchers;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class GooglePlayServicesConfigurationTest {
 
     private static final int SECOND = 1000;
     private static final int MINUTE = 60 * SECOND;
-
-    @Rule public ExpectedException expectedException = ExpectedException.none();
 
     @Test public void checkDefaultValues() {
         GooglePlayServicesConfiguration configuration = new GooglePlayServicesConfiguration.Builder().build();
@@ -34,10 +30,9 @@ public class GooglePlayServicesConfigurationTest {
     }
 
     @Test public void setWaitPeriodShouldThrowExceptionWhenGooglePlayServicesWaitPeriodIsSet() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("waitPeriod"));
-
-        new GooglePlayServicesConfiguration.Builder().setWaitPeriod(-1);
+        assertThatThrownBy(() -> new GooglePlayServicesConfiguration.Builder().setWaitPeriod(-1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("waitPeriod");
     }
 
     @Test public void clonesShouldShareSameInstances() {

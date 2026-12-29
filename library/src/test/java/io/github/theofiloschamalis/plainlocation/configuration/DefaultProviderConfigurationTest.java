@@ -5,19 +5,15 @@ import io.github.theofiloschamalis.plainlocation.constants.ProviderType;
 import io.github.theofiloschamalis.plainlocation.providers.dialogprovider.SimpleMessageDialogProvider;
 import io.github.theofiloschamalis.plainlocation.fakes.MockDialogProvider;
 
-import org.hamcrest.CoreMatchers;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class DefaultProviderConfigurationTest {
 
     private static final int SECOND = 1000;
     private static final int MINUTE = 60 * SECOND;
-
-    @Rule public ExpectedException expectedException = ExpectedException.none();
 
     @Test public void checkDefaultValues() {
         DefaultProviderConfiguration configuration = new DefaultProviderConfiguration.Builder().build();
@@ -32,59 +28,51 @@ public class DefaultProviderConfigurationTest {
     }
 
     @Test public void requiredTimeIntervalShouldThrowExceptionWhenNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("requiredTimeInterval"));
-
-        new DefaultProviderConfiguration.Builder().requiredTimeInterval(-1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().requiredTimeInterval(-1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("requiredTimeInterval");
     }
 
     @Test public void requiredDistanceIntervalShouldThrowExceptionWhenNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("requiredDistanceInterval"));
-
-        new DefaultProviderConfiguration.Builder().requiredDistanceInterval(-1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().requiredDistanceInterval(-1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("requiredDistanceInterval");
     }
 
     @Test public void acceptableAccuracyShouldThrowExceptionWhenNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("acceptableAccuracy"));
-
-        new DefaultProviderConfiguration.Builder().acceptableAccuracy(-1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().acceptableAccuracy(-1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("acceptableAccuracy");
     }
 
     @Test public void acceptableTimePeriodShouldThrowExceptionWhenNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("acceptableTimePeriod"));
-
-        new DefaultProviderConfiguration.Builder().acceptableTimePeriod(-1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().acceptableTimePeriod(-1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("acceptableTimePeriod");
     }
 
     @Test public void setWaitPeriodShouldThrowExceptionWhenNetworkWaitPeriodIsNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("waitPeriod"));
-
-        new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.NETWORK, -1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.NETWORK, -1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("waitPeriod");
     }
 
     @Test public void setWaitPeriodShouldThrowExceptionWhenGPSWaitPeriodIsNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("waitPeriod"));
-
-        new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.GPS, -1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.GPS, -1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("waitPeriod");
     }
 
     @Test public void setWaitPeriodShouldThrowExceptionWhenDefaultProvidersWaitPeriodIsNegative() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("waitPeriod"));
-
-        new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.DEFAULT_PROVIDERS, -1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.DEFAULT_PROVIDERS, -1))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("waitPeriod");
     }
 
     @Test public void setWaitPeriodShouldThrowExceptionWhenGooglePlayServicesWaitPeriodIsSet() {
-        expectedException.expect(IllegalStateException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("GooglePlayServices"));
-
-        new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.GOOGLE_PLAY_SERVICES, 1);
+        assertThatThrownBy(() -> new DefaultProviderConfiguration.Builder().setWaitPeriod(ProviderType.GOOGLE_PLAY_SERVICES, 1))
+              .isInstanceOf(IllegalStateException.class)
+              .hasMessageStartingWith("GooglePlayServices");
     }
 
     @Test public void setWaitPeriodShouldSetPeriodsWhenDefaultProvidersIsSet() {

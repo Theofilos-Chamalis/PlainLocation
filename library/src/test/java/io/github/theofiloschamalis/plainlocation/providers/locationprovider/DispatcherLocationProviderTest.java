@@ -18,8 +18,8 @@ import io.github.theofiloschamalis.plainlocation.helper.continuoustask.Continuou
 import io.github.theofiloschamalis.plainlocation.listener.LocationListener;
 import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
@@ -58,7 +58,7 @@ public class DispatcherLocationProviderTest {
 
     private DispatcherLocationProvider dispatcherLocationProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
 

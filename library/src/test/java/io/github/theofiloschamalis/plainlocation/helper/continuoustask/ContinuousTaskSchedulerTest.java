@@ -1,8 +1,8 @@
 // Modified for Plain Location by Theofilos Chamalis. See NOTICE and LICENSE.
 package io.github.theofiloschamalis.plainlocation.helper.continuoustask;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -20,7 +20,7 @@ public class ContinuousTaskSchedulerTest {
     @Mock ContinuousTask continuousTask;
     private ContinuousTaskScheduler continuousTaskScheduler;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 

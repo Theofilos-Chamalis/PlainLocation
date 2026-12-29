@@ -4,23 +4,17 @@ package io.github.theofiloschamalis.plainlocation.configuration;
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.DefaultPermissionProvider;
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.StubPermissionProvider;
 
-import org.hamcrest.CoreMatchers;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class LocationConfigurationTest {
 
-    @Rule public ExpectedException expectedException = ExpectedException.none();
-
     @Test public void whenNoProviderConfigurationIsSetBuildShouldThrowException() {
-        expectedException.expect(IllegalStateException.class);
-        expectedException.expectMessage(
-              CoreMatchers.containsString("GooglePlayServicesConfiguration and DefaultProviderConfiguration"));
-
-        new LocationConfiguration.Builder().build();
+        assertThatThrownBy(() -> new LocationConfiguration.Builder().build())
+              .isInstanceOf(IllegalStateException.class)
+              .hasMessageContaining("GooglePlayServicesConfiguration and DefaultProviderConfiguration");
     }
 
     @Test public void checkDefaultValues() {

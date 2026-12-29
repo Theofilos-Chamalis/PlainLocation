@@ -6,27 +6,25 @@ import android.content.Context;
 import io.github.theofiloschamalis.plainlocation.fakes.FakePermissionProvider;
 import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 public class PermissionProviderTest {
 
     private static final String[] REQUIRED_PERMISSIONS = new String[]{"really_important_permission"};
 
-    @Rule public ExpectedException expectedException = ExpectedException.none();
     @Mock ContextProcessor contextProcessor;
     @Mock Context context;
 
     private FakePermissionProvider permissionProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
@@ -36,8 +34,8 @@ public class PermissionProviderTest {
 
     @Test
     public void creatingInstanceWithNoRequiredPermissionShouldThrowException() {
-        expectedException.expect(IllegalStateException.class);
-        permissionProvider = new FakePermissionProvider(new String[]{}, null);
+        assertThatThrownBy(() -> new FakePermissionProvider(new String[]{}, null))
+              .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

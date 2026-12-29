@@ -7,18 +7,14 @@ import io.github.theofiloschamalis.plainlocation.fakes.MockDialogProvider;
 import io.github.theofiloschamalis.plainlocation.providers.dialogprovider.SimpleMessageDialogProvider;
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.DefaultPermissionProvider;
 
-import org.hamcrest.CoreMatchers;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class PermissionConfigurationTest {
-
-    @Rule public ExpectedException expectedException = ExpectedException.none();
 
     @Test public void checkDefaultValues() {
         PermissionConfiguration configuration = new PermissionConfiguration.Builder().build();
@@ -34,17 +30,15 @@ public class PermissionConfigurationTest {
     }
 
     @Test public void requiredPermissionsShouldThrowExceptionWhenSetToNull() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("requiredPermissions"));
-
-        new PermissionConfiguration.Builder().requiredPermissions(null);
+        assertThatThrownBy(() -> new PermissionConfiguration.Builder().requiredPermissions(null))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("requiredPermissions");
     }
 
     @Test public void requiredPermissionsShouldThrowExceptionWhenSetEmpty() {
-        expectedException.expect(IllegalArgumentException.class);
-        expectedException.expectMessage(CoreMatchers.startsWith("requiredPermissions"));
-
-        new PermissionConfiguration.Builder().requiredPermissions(new String[]{});
+        assertThatThrownBy(() -> new PermissionConfiguration.Builder().requiredPermissions(new String[]{}))
+              .isInstanceOf(IllegalArgumentException.class)
+              .hasMessageStartingWith("requiredPermissions");
     }
 
     @Test public void requiredPermissionsShouldSetPermissionsWhenSetNotEmpty() {

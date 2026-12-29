@@ -13,22 +13,19 @@ import io.github.theofiloschamalis.plainlocation.providers.locationprovider.Loca
 import io.github.theofiloschamalis.plainlocation.providers.permissionprovider.PermissionProvider;
 import io.github.theofiloschamalis.plainlocation.view.ContextProcessor;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class PlainLocationTest {
-
-    @Rule public ExpectedException expectedException = ExpectedException.none();
 
     @Mock ContextProcessor contextProcessor;
     @Mock LocationListener locationListener;
@@ -38,30 +35,27 @@ public class PlainLocationTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     LocationConfiguration locationConfiguration;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         when(locationConfiguration.permissionConfiguration().permissionProvider()).thenReturn(permissionProvider);
     }
 
     @Test public void buildingWithoutContextProcessorShouldThrowException() {
-        expectedException.expect(IllegalStateException.class);
-
-        //noinspection ConstantConditions
-        new Builder(((ContextProcessor) null))
+        assertThatThrownBy(() -> new Builder(((ContextProcessor) null))
                 .locationProvider(locationProvider)
                 .notify(locationListener)
-                .build();
+                .build())
+              .isInstanceOf(IllegalStateException.class);
     }
 
     // region Build Tests
     @Test public void buildingWithoutConfigurationShouldThrowException() {
-        expectedException.expect(IllegalStateException.class);
-
-        new PlainLocation.Builder(contextProcessor)
+        assertThatThrownBy(() -> new PlainLocation.Builder(contextProcessor)
               .locationProvider(locationProvider)
               .notify(locationListener)
-              .build();
+              .build())
+              .isInstanceOf(IllegalStateException.class);
     }
 
     @Test public void buildingWithoutProviderShouldUseDispatcherLocationProvider() {
